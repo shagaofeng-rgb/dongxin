@@ -10,7 +10,7 @@ import {createBrowserSupabaseClient,isBrowserSupabaseConfigured} from "@/lib/sup
 function AuthFrame({title,description,children}:{title:string;description:string;children:React.ReactNode}){
   return <main className="admin-auth" lang="zh-CN">
     <section className="admin-auth-visual" aria-label="东鑫机械网站管理">
-      <Image className="admin-auth-photo" src="/media/workshop-hero.png" alt="" fill priority sizes="(max-width: 900px) 100vw, 56vw"/>
+      <Image className="admin-auth-photo" src="/media/workshop-hero.webp" alt="" fill priority sizes="(max-width: 900px) 100vw, 56vw"/>
       <div className="admin-auth-photo-shade" aria-hidden="true"/>
       <div className="admin-auth-brand"><span className="admin-auth-brandmark">D<span>.</span></span><span className="admin-auth-brandname"><strong>DONGXIN</strong><small>MACHINERY</small></span></div>
       <div className="admin-auth-story"><h1>网站运营<br/>尽在掌握。</h1><p>集中查看网站流量、客户询盘与每一次访问背后的详细数据。</p></div>
@@ -28,7 +28,7 @@ function Notice({message,kind="error"}:{message:string;kind?:"error"|"success"})
 
 export function LoginForm(){
   const router=useRouter();const search=useSearchParams();const [show,setShow]=useState(false);const [message,setMessage]=useState("");const [loading,setLoading]=useState(false);
-  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();setMessage("");if(!isBrowserSupabaseConfigured()){setMessage("账号服务暂时不可用，请稍后重试。");return;}const data=new FormData(event.currentTarget);setLoading(true);const {error}=await createBrowserSupabaseClient().auth.signInWithPassword({email:String(data.get("email")),password:String(data.get("password"))});setLoading(false);if(error){setMessage("邮箱或密码不正确。");return;}router.replace("/admin");router.refresh();}
+  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();setMessage("");if(!isBrowserSupabaseConfigured()){setMessage("账号服务暂时不可用，请稍后重试。");return;}const data=new FormData(event.currentTarget);setLoading(true);const {error}=await createBrowserSupabaseClient().auth.signInWithPassword({email:String(data.get("email")),password:String(data.get("password"))});setLoading(false);if(error){setMessage(error.code==="invalid_credentials"?"邮箱或密码不正确。":"登录服务暂时无法使用，请稍后重试。");return;}router.replace("/admin");router.refresh();}
   return <AuthFrame title="欢迎回来" description="登录后查看网站运营数据。"><form className="admin-auth-form" onSubmit={submit}><label>邮箱地址<input name="email" type="email" autoComplete="email" placeholder="请输入邮箱地址" required/></label><div className="admin-password-field"><div className="admin-field-heading"><label htmlFor="admin-password">密码</label><Link href="/admin/forgot-password" className="admin-text-action">忘记密码？</Link></div><div className="admin-password-input"><input id="admin-password" name="password" type={show?"text":"password"} autoComplete="current-password" placeholder="请输入密码" required/><button type="button" onClick={()=>setShow(!show)} aria-label={show?"隐藏密码":"显示密码"}>{show?<EyeSlash size={19}/>:<Eye size={19}/>}</button></div></div>{search.get("access")==="restricted"?<Notice message="当前账号没有后台访问权限。"/>:null}{message?<Notice message={message}/>:null}<button className="admin-primary-button" disabled={loading}><span>{loading?"正在登录…":"登录管理后台"}</span><ArrowRight size={20}/></button></form></AuthFrame>;
 }
 

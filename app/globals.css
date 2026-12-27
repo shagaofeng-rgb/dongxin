@@ -228,3 +228,13 @@ input,select,textarea{width:100%;border:0;background:#f6f6f6;padding:15px 19px;c
 .resource-card a{display:inline-flex;align-items:center;gap:5px;color:var(--blue);font-size:12px;font-weight:800;text-transform:uppercase}.resource-card a:hover{text-decoration:underline}
 @media(max-width:900px){.home-hero .hero-content h1{font-size:clamp(30px,8vw,38px);overflow-wrap:anywhere}.whatsapp-float{top:35%;bottom:auto;right:8px;width:52px;height:52px;transform:translateY(-50%)}.whatsapp-float img{width:46px;height:46px}.whatsapp-float:hover{transform:translateY(-50%) scale(1.08)}}
 @media(max-width:900px){.utility-nav,.is-compact .utility-nav{font-size:11px}.utility-nav>a,.utility-nav>button{padding:0 6px}}
+
+/* Keep the page chat control outside any open header overlay. */
+.site-header[data-overlay="true"] ~ .whatsapp-float { visibility: hidden; pointer-events: none; }
+
+.form-status-error { padding: 16px; border: 1px solid #ad493b; background: #fff4ef; color: #7b241b; }
+.form-status-error a { text-decoration: underline; }
+
+.site-header .nav-item:not(.submenu-open) .nav-dropdown { display: none; }
+.product-breadcrumb { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 16px 0 0; font-size: .875rem; }
+.product-breadcrumb a { text-decoration: underline; text-underline-offset: 3px; }

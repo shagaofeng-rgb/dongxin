@@ -1,28 +1,118 @@
-import {headers} from "next/headers";
-import {NextResponse} from "next/server";
-import {createAdminSupabaseClient} from "@/lib/supabase/server";
+import { NextResponse } from "next/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/server";
+import { hasSameOrigin, inputText, isUuid, logDataFailure, referrerOrigin, safePath } from "@/lib/public-input";
 
-const types=new Set(["page_view","page_exit","whatsapp_click","form_started","form_submit","cta_click"]);
-const isUuid=(value:unknown)=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
-const text=(value:unknown,max:number)=>typeof value==="string"?value.slice(0,max):"";
+const eventTypes = new Set(["page_view", "page_exit", "whatsapp_click", "form_started", "form_submit", "cta_click"]);
+const campaignFields = ["utm_source", "utm_medium", "utm_campaign"] as const;
 
-export async function POST(request:Request){
-  const supabase=createAdminSupabaseClient();if(!supabase)return NextResponse.json({error:"Analytics service unavailable"},{status:503});
-  const origin=request.headers.get("origin");if(origin&&origin!==new URL(request.url).origin)return NextResponse.json({error:"Invalid origin"},{status:403});
-  let payload:Record<string,unknown>;try{const raw=await request.text();if(raw.length>12_000)return NextResponse.json({error:"Event too large"},{status:413});payload=JSON.parse(raw);if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Invalid payload");}catch{return NextResponse.json({error:"Invalid request"},{status:400});}
-  if(!types.has(String(payload.eventType))||!isUuid(payload.visitorId)||!isUuid(payload.sessionId)||!text(payload.path,250).startsWith("/"))return NextResponse.json({error:"Invalid event"},{status:400});
-  const headerList=await headers(); const country=text(headerList.get("x-vercel-ip-country"),4)||null; const userAgent=text(headerList.get("user-agent"),400).toLowerCase();if(/bot|crawler|spider|headless|lighthouse|pagespeed|curl|wget/.test(userAgent))return new Response(null,{status:204});const device=userAgent.includes("tablet")||userAgent.includes("ipad")?"tablet":userAgent.includes("mobile")?"mobile":"desktop";
-  const metadata=payload.metadata&&typeof payload.metadata==="object"&&!Array.isArray(payload.metadata)?payload.metadata:{};
-  if(JSON.stringify(metadata).length>2_000)return NextResponse.json({error:"Event metadata too large"},{status:413});
-  const now=new Date().toISOString();const visitorId=String(payload.visitorId);const sessionId=String(payload.sessionId);
-  const visitor=await supabase.from("visitor_profiles").upsert({visitor_id:visitorId,last_seen_at:now,...(country?{country}:{}),device_type:device},{onConflict:"visitor_id"});
-  if(visitor.error)return NextResponse.json({error:"Unable to record event"},{status:500});
-  const session=await supabase.from("visitor_sessions").upsert({id:sessionId,visitor_id:visitorId,last_seen_at:now,ended_at:now,landing_path:text(payload.path,250),referrer:text(payload.referrer,500)||null,country,device_type:device},{onConflict:"id",ignoreDuplicates:true});
-  if(session.error)return NextResponse.json({error:"Unable to record event"},{status:500});
-  const sessionUpdate=await supabase.from("visitor_sessions").update({last_seen_at:now,ended_at:now,...(country?{country}:{}),device_type:device}).eq("id",sessionId).eq("visitor_id",visitorId);
-  if(sessionUpdate.error)return NextResponse.json({error:"Unable to record event"},{status:500});
-  const durationMs=payload.eventType==="page_exit"?Math.min(Math.max(Number((metadata as Record<string,unknown>).durationMs)||0,0),86_400_000):null;
-  const event=await supabase.from("analytics_events").insert({visitor_id:visitorId,session_id:sessionId,event_type:payload.eventType,pathname:text(payload.path,250),page_title:text(payload.title,250)||null,referrer:text(payload.referrer,500)||null,duration_ms:durationMs,country,device_type:device,metadata});
-  if(event.error)return NextResponse.json({error:"Unable to record event"},{status:500});
-  return NextResponse.json({ok:true},{status:201});
+function unavailable(error: { code?: string; status?: number } = {}) {
+  logDataFailure("record_analytics", error);
+  return NextResponse.json({ error: "Unable to record event" }, { status: 503 });
+}
+
+export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) {
+    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  }
+
+  const userAgent = inputText(request.headers.get("user-agent"), 400).toLowerCase();
+  if (/bot|crawler|spider|headless|lighthouse|pagespeed|curl|wget/.test(userAgent)) {
+    return new Response(null, { status: 204 });
+  }
+
+  let payload: Record<string, unknown>;
+  try {
+    const raw = await request.text();
+    if (raw.length > 12_000) return NextResponse.json({ error: "Event too large" }, { status: 413 });
+    payload = JSON.parse(raw);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Invalid payload");
+  } catch {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+
+  const { eventType, visitorId, sessionId } = payload;
+  const path = safePath(payload.path);
+  if (typeof eventType !== "string" || !eventTypes.has(eventType) ||
+    !isUuid(visitorId) || !isUuid(sessionId) || !path) {
+    return NextResponse.json({ error: "Invalid event" }, { status: 400 });
+  }
+
+  const incoming = payload.metadata && typeof payload.metadata === "object" && !Array.isArray(payload.metadata)
+    ? payload.metadata as Record<string, unknown> : {};
+  const metadata: Record<string, string> = {};
+  const oldQuery = new URLSearchParams(inputText(incoming.query, 1800));
+  if (eventType === "page_view") {
+    for (const field of campaignFields) {
+      const value = inputText(incoming[field] ?? oldQuery.get(field), 80);
+      if (value) metadata[field] = value;
+    }
+  }
+  if ((eventType === "page_view" || eventType === "page_exit") && isUuid(incoming.viewId)) {
+    metadata.view_id = incoming.viewId;
+  }
+  if (eventType === "whatsapp_click" || eventType === "cta_click") {
+    const value = inputText(incoming.entryPoint, 80);
+    if (value) metadata.entryPoint = value;
+  }
+  if (eventType === "form_started" || eventType === "form_submit") {
+    const value = inputText(incoming.formType, 60);
+    if (value) metadata.formType = value;
+  }
+
+  const countryHeader = inputText(request.headers.get("x-vercel-ip-country"), 4).toUpperCase();
+  const country = /^[A-Z]{2}$/.test(countryHeader) ? countryHeader : null;
+  const device = /ipad|tablet/.test(userAgent) ? "tablet" : /mobile/.test(userAgent) ? "mobile" : "desktop";
+  const referrer = referrerOrigin(payload.referrer);
+  const now = new Date().toISOString();
+
+  const supabase = createAdminSupabaseClient();
+  if (!supabase) return unavailable();
+  const visitor = await supabase.from("visitor_profiles").upsert({
+    visitor_id: visitorId,
+    last_seen_at: now,
+    ...(country ? { country } : {}),
+    device_type: device,
+  }, { onConflict: "visitor_id" });
+  if (visitor.error) return unavailable(visitor.error);
+
+  const session = await supabase.from("visitor_sessions").upsert({
+    id: sessionId,
+    visitor_id: visitorId,
+    last_seen_at: now,
+    ended_at: now,
+    landing_path: path,
+    referrer,
+    country,
+    device_type: device,
+  }, { onConflict: "id", ignoreDuplicates: true });
+  if (session.error) return unavailable(session.error);
+
+  // Only a matching visitor may append events to this session.
+  const update = await supabase.from("visitor_sessions").update({
+    last_seen_at: now,
+    ended_at: now,
+    ...(country ? { country } : {}),
+    device_type: device,
+  }).eq("id", sessionId).eq("visitor_id", visitorId).select("id").maybeSingle();
+  if (update.error) return unavailable(update.error);
+  if (!update.data) return NextResponse.json({ error: "Invalid session" }, { status: 400 });
+
+  const duration = Number(incoming.durationMs);
+  const durationMs = eventType === "page_exit" && Number.isFinite(duration) && duration >= 0
+    ? Math.round(Math.min(duration, 86_400_000)) : null;
+
+  const event = await supabase.from("analytics_events").insert({
+    visitor_id: visitorId,
+    session_id: sessionId,
+    event_type: eventType,
+    pathname: path,
+    page_title: inputText(payload.title, 250) || null,
+    referrer,
+    duration_ms: durationMs,
+    country,
+    device_type: device,
+    metadata,
+  });
+  if (event.error) return unavailable(event.error);
+  return NextResponse.json({ ok: true }, { status: 201 });
 }

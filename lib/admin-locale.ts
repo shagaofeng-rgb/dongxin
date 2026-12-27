@@ -32,7 +32,7 @@ export function displayStatus(value:string){return statusLabels[value]||value;}
 export function displayEvent(value:string){return eventLabels[value]||value.replaceAll("_"," ");}
 export function displayFormType(value:string){return value==="quote"?"报价询盘":value==="contact"?"联系表单":value;}
 export function displayDevice(value:string|null){return value==="mobile"?"手机":value==="tablet"?"平板":value==="desktop"?"电脑":value||"—";}
-export function displaySource(value:string|null){return !value||value==="Direct"?"直接访问":value;}
+export function displaySource(value:string|null){return !value||value==="Direct"?"来源未知":value;}
 export function displayCountry(value:string|null){if(!value)return "未知";try{return new Intl.DisplayNames(["zh-CN"],{type:"region"}).of(value)||value;}catch{return value;}}
 export function displayField(value:string){return fieldLabels[value]||value.replaceAll("-"," ");}
 export function displayCategory(value:string){return ({"Dust Collector":"除尘设备","Diverter":"换向阀","Rotary Airlock":"旋转锁气阀","Bulk Material":"散装物料处理","Pneumatic Conveying":"气力输送","Quick Cleaning":"快速清洁","Customization":"定制配置","Valve Tips":"阀门知识","Maintenance":"维护保养","Food Safety":"食品安全","Durability":"耐用性"} as Record<string,string>)[value]||value;}

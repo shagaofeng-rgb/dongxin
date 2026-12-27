@@ -1,28 +1,69 @@
 "use client";
 
-import {useEffect,useRef} from "react";
-import {usePathname,useSearchParams} from "next/navigation";
-import {trackEvent} from "@/lib/analytics";
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { getAnalyticsIdentity, trackEvent } from "@/lib/analytics";
 
-export function AnalyticsTracker(){
-  const pathname=usePathname();
-  const searchParams=useSearchParams();
-  const startedAt=useRef(Date.now());
-  useEffect(()=>{
-    if(pathname.startsWith("/admin")||pathname==="/login"||pathname.startsWith("/auth/"))return;
-    startedAt.current=Date.now();
-    const context={path:pathname,title:document.title};
-    const query=searchParams.toString()||undefined;
-    trackEvent("page_view",{query},context);
-    let recorded=false;
-    const leave=()=>{if(recorded)return;recorded=true;trackEvent("page_exit",{durationMs:Math.max(0,Date.now()-startedAt.current)},context);};
-    const visibility=()=>{
-      if(document.visibilityState==="hidden")leave();
-      else if(recorded){startedAt.current=Date.now();recorded=false;trackEvent("page_view",{query},context);}
+const campaignFields = ["utm_source", "utm_medium", "utm_campaign"] as const;
+
+export function AnalyticsTracker() {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (pathname === "/login" || pathname.startsWith("/admin") || pathname.startsWith("/auth/")) return;
+
+    const url = new URL(window.location.href);
+    const campaign = Object.fromEntries(campaignFields.flatMap(key => {
+      const value = url.searchParams.get(key)?.trim().slice(0, 80);
+      return value ? [[key, value]] : [];
+    }));
+
+    let identity: ReturnType<typeof getAnalyticsIdentity> = null;
+    let viewId: string | null = null;
+    let visibleSince: number | null = null;
+
+    function show() {
+      const nextIdentity = getAnalyticsIdentity();
+      if (!nextIdentity) return;
+      if (!viewId || identity?.sessionId !== nextIdentity.sessionId) {
+        identity = nextIdentity;
+        viewId = crypto.randomUUID();
+        trackEvent("page_view", { ...campaign, viewId }, { path: pathname, title: document.title, identity });
+      }
+      if (visibleSince === null) visibleSince = performance.now();
+    }
+
+    function hide() {
+      if (!viewId || !identity || visibleSince === null) return;
+      const durationMs = Math.round(Math.max(0, performance.now() - visibleSince));
+      visibleSince = null;
+      if (durationMs > 0) trackEvent("page_exit", { viewId, durationMs }, { path: pathname, title: document.title, identity });
+    }
+
+    function onVisibilityChange() {
+      if (document.visibilityState === "visible") show();
+      else hide();
+    }
+
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) {
+        viewId = null;
+        onVisibilityChange();
+      }
+    }
+
+    onVisibilityChange();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", onPageShow);
+
+    return () => {
+      hide();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", onPageShow);
     };
-    window.addEventListener("pagehide",leave);
-    document.addEventListener("visibilitychange",visibility);
-    return ()=>{leave();window.removeEventListener("pagehide",leave);document.removeEventListener("visibilitychange",visibility);};
-  },[pathname,searchParams]);
+  }, [pathname]);
+
   return null;
 }

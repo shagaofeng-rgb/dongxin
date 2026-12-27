@@ -120,7 +120,7 @@ body:has(.admin-app){background:#071a29}
   margin:0 -28px 2px;
   padding:46px 28px 34px;
   background-color:#0b2335;
-  background-image:linear-gradient(90deg,#071a29 0%,rgba(7,26,41,.92) 35%,rgba(7,26,41,.40) 100%),url('/media/workshop-hero.png');
+  background-image:linear-gradient(90deg,#071a29 0%,rgba(7,26,41,.92) 35%,rgba(7,26,41,.40) 100%),url('/media/workshop-hero.webp');
   background-position:center,center 53%;
   background-size:cover;
 }

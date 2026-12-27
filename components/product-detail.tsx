@@ -10,6 +10,11 @@ export function ProductDetail({product}:{product:Product}){
  return <>
   <TaxonomyBar/>
   <div className="shell">
+   <nav className="product-breadcrumb" aria-label="Breadcrumb">
+    <Link href="/">Home</Link><span aria-hidden="true">/</span>
+    <Link href="/products">Rotary Valves</Link><span aria-hidden="true">/</span>
+    <span aria-current="page">{product.name}</span>
+   </nav>
    <section className="detail-hero">
     <ProductGallery product={product}/>
     <div className="detail-copy">
@@ -24,7 +29,7 @@ export function ProductDetail({product}:{product:Product}){
       <span>PRODUCT DOCUMENTS</span>
       <div className="download-links">
        {([["Datasheet","document"],["Brochure","brochure"],["Technical Drawing","drawing"]] as const).map(([label,icon])=>
-        <Link href="/contact" key={label}><Icon name={icon}/>Request {label}</Link>
+        <Link href={{pathname: "/contact", query: {product: product.slug, document: label}, hash: "inquiry"}} key={label}><Icon name={icon}/>Request {label}</Link>
        )}
       </div>
      </div>

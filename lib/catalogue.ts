@@ -1,3 +1,5 @@
+import { productSummaries } from "./catalogue-copy";
+
 export const brand = { name: "Dongxin Machinery", shortName: "DONGXIN", descriptor: "MACHINERY" };
 export const industries = [
  {slug:"chemical-industry",name:"Chemical",icon:"chemical",image:"chemical",challenge:"Balance material compatibility, cleaning requirements and dependable flow.",materials:["Pigments","Resins","Detergents","Fertilizers","Additives","Powders"]},
@@ -21,7 +23,7 @@ export const products:Product[] = names.map((name,index)=>{
  return {
  name,slug,
  category:index===0||index===12?"Dust Collector":index===19?"Diverter":"Rotary Airlock",
- summary:"Rotary valve for metering, feeding and airlock applications. Explore housing, rotor and drive configurations for your material handling process.",
+ summary:productSummaries[slug],
  applications:index===0||index===12?["Dust Collector"]:["Bulk Material","Pneumatic Conveying"],
  materials:[["Cast iron","cast iron"],["Stainless steel","stainless steel"],["Mild steel","mild steel"],["Carbon steel","carbon steel"],["Aluminum","aluminum"]].filter(([,term])=>construction.includes(term)).map(([label])=>label),image:`/media/valve-${String(previewImageNumber[index+1]??index+1).padStart(2,"0")}.webp`,
  industries:index===13||index===14?["Plastics"]:index===3||index===7?["Food","Pet Food","Pharmaceutical & Cosmetics"]:["Chemical","Construction","Food","Pet Food","Plastics"],

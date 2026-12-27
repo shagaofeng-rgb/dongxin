@@ -42,7 +42,7 @@ const navigation:NavItem[]=[
   key:"valves",label:"Valves",href:"/products",groupPlacement:"middle",
   intro:{title:"Browse our Valves",action:"See all valves",icon:"grid"},
   actions:[
-   {title:"View rotary valve technical drawings",href:"/resources/technical-drawings",action:"Browse drawings",icon:"downloadAlt"},
+   {title:"Request rotary valve technical drawings",href:"/resources/technical-drawings",action:"Select a valve",icon:"downloadAlt"},
    {title:"Size your valve in 3 easy steps",href:"/sizing",action:"Try the sizing tool",icon:"sizing"},
   ],
   groups:[
@@ -85,21 +85,21 @@ const navigation:NavItem[]=[
  {
   key:"about",label:"About Us",href:"/about",
   intro:{title:"See what makes our company tick",action:"Read about Dongxin",icon:"grid"},
-  groups:[{title:"About Dongxin",links:[{label:"The Company",href:"/about#company"},{label:"The People",href:"/about#people"},{label:"The Facilities",href:"/about#facilities"},{label:"Experts",href:"/blog"},{label:"Careers",href:"/contact"}]}],
-  highlight:{title:"Learn about careers at Dongxin",kicker:"Careers",href:"/contact",action:"Work with us",icon:"person"},
+  groups:[{title:"About Dongxin",links:[{label:"The Company",href:"/about#company"},{label:"The People",href:"/about#people"},{label:"The Facilities",href:"/about#facilities"},{label:"Application Articles",href:"/blog"},{label:"Careers",href:"/careers"}]}],
+  highlight:{title:"Learn about careers at Dongxin",kicker:"Careers",href:"/careers",action:"Work with us",icon:"person"},
   actions:[
    {title:"Strong roots in material conveying",kicker:"The Company",href:"/about#company",action:"Learn about us",icon:"play"},
    {title:"First-rate talent here to help you",kicker:"The People",href:"/about#people",action:"Meet our people",icon:"sizing"},
    {title:"Equipped to build high-quality valves",kicker:"The Facilities",href:"/about#facilities",action:"See where we work",icon:"support"},
   ],
   featuredTitle:"Company Information",
-  featured:[{title:"Learn about Dongxin",href:"/about",action:"Read more",image:"/media/workshop-hero.png"}],
+  featured:[{title:"Learn about Dongxin",href:"/about",action:"Read more",image:"/media/workshop-hero.webp"}],
  },
  {
   key:"resources",label:"Resources",href:"/resources",
   intro:{title:"Browse our resource library",action:"See all resources",icon:"grid"},
   groups:[
-   {title:"Downloads",links:[{label:"All Downloads",href:"/resources/downloads"},{label:"Technical Drawings",href:"/resources/technical-drawings"},{label:"Datasheets",href:"/resources/downloads"},{label:"Literature",href:"/resources/downloads"}]},
+   {title:"Request Documents",links:[{label:"Product Datasheets",href:"/resources/downloads"},{label:"Technical Drawings",href:"/resources/technical-drawings"}]},
    {title:"Glossary",links:[{label:"All Terms",href:"/resources/glossary"},{label:"Valves",href:"/resources/glossary"},{label:"Parts",href:"/resources/glossary"},{label:"Materials",href:"/resources/glossary"}]},
   ],
   actions:[
@@ -134,7 +134,7 @@ const navigation:NavItem[]=[
   groups:[{title:"Tech Support Sections",links:[{label:"Videos",href:"/support?category=Videos"},{label:"Technical Drawings",href:"/support?category=Tech%20Drawings"},{label:"FAQs",href:"/support?category=FAQs"},{label:"Articles",href:"/support?category=Articles"}]}],
   contact:{title:"Contact our tech support team",phone:"Talk to our team",email:"Send an inquiry"},
   actions:[
-   {title:"View rotary valve technical drawings",href:"/resources/technical-drawings",action:"Browse drawings",icon:"downloadAlt"},
+   {title:"Request rotary valve technical drawings",href:"/resources/technical-drawings",action:"Select a valve",icon:"downloadAlt"},
    {title:"How is a high quality valve made?",href:"/blog",action:"Read the blog",icon:"question"},
    {title:"Our most common questions, answered",href:"/support?category=FAQs",action:"Browse FAQs",icon:"support"},
   ],
@@ -175,25 +175,150 @@ function MegaMenu({item,close}:{item:NavItem;close:()=>void}){
  </div>;
 }
 
-export function SiteHeader(){
- const path=usePathname();
- const [submenu,setSubmenu]=useState<string|null>(null);
- const [menu,setMenu]=useState(false),[search,setSearch]=useState(false),[compact,setCompact]=useState(false),[contrast,setContrast]=useState(false);
- const headerRef=useRef<HTMLElement>(null);
- useEffect(()=>{const onScroll=()=>setCompact(window.scrollY>90);onScroll();window.addEventListener("scroll",onScroll,{passive:true});return()=>window.removeEventListener("scroll",onScroll);},[]);
- useEffect(()=>{document.documentElement.classList.toggle("high-contrast",contrast);return()=>document.documentElement.classList.remove("high-contrast");},[contrast]);
- useEffect(()=>{document.body.classList.toggle("mobile-menu-open",menu);return()=>document.body.classList.remove("mobile-menu-open");},[menu]);
- useEffect(()=>{setMenu(false);setSearch(false);setSubmenu(null);},[path]);
- useEffect(()=>{const closeOutside=(event:PointerEvent)=>{if(headerRef.current&&!headerRef.current.contains(event.target as Node))close();};document.addEventListener("pointerdown",closeOutside);return()=>document.removeEventListener("pointerdown",closeOutside);},[]);
- function close(){setMenu(false);setSearch(false);setSubmenu(null);}
- function isDesktop(){return typeof window!=="undefined"&&window.matchMedia("(min-width: 801px)").matches;}
- function openDesktopSubmenu(key:string){if(isDesktop())setSubmenu(key);}
- function closeDesktopSubmenu(){if(isDesktop())setSubmenu(null);}
- return <><a className="skip-link" href="#main-content">Skip to main content</a><header ref={headerRef} className={`site-header ${compact?"is-compact":""}`} onKeyDown={event=>{if(event.key==="Escape")close();}}>
-  <Link href="/" className="brand" aria-label={`${brand.name} home`} onClick={close}><strong>{brand.shortName}</strong><span>{brand.descriptor}</span></Link>
-  <nav className="utility-nav" aria-label="Site tools"><button aria-label="Toggle high contrast" aria-pressed={contrast} onClick={()=>setContrast(!contrast)}><Icon name="contrast"/></button><Link href="/contact/representatives" onClick={close}>Locate a Rep</Link><Link href="/quote" onClick={close}>Request a Quote</Link><Link href="/contact" onClick={close}>Contact Us</Link><Link className="utility-contact" href="/contact" onClick={close}><Icon name="phone"/> TALK TO OUR TEAM</Link></nav>
-  <div className="header-actions"><Link className="mobile-contact" href="/contact" aria-label="Contact our team" onClick={close}><Icon name="phone"/></Link><button className="search-toggle" aria-label="Open search" aria-expanded={search} aria-controls="header-search" onClick={()=>{setSearch(!search);setMenu(false);setSubmenu(null);}}><Icon name={search?"close":"search"}/></button><button className="menu-toggle" aria-label={menu?"Close navigation":"Open navigation"} aria-expanded={menu} aria-controls="main-navigation" onClick={()=>{setMenu(!menu);setSearch(false);setSubmenu(null);}}><Icon name={menu?"close":"menu"}/></button></div>
-  <nav id="main-navigation" className={`primary-nav ${menu?"is-open":""}`} aria-label="Main navigation">{navigation.map(item=><div className={`nav-item nav-item-${item.key} ${submenu===item.key?"submenu-open":""} ${item.mobileDirect?"nav-item-mobile-direct":""}`} key={item.key} onMouseEnter={()=>{if(!item.mobileDirect)openDesktopSubmenu(item.key);}} onMouseLeave={closeDesktopSubmenu} onFocusCapture={()=>{if(!item.mobileDirect)openDesktopSubmenu(item.key);}} onBlurCapture={event=>{if(!item.mobileDirect&&isDesktop()&&!event.currentTarget.contains(event.relatedTarget as Node))setSubmenu(null);}}><Link href={item.href} onClick={close} className={path.startsWith(item.href)?"active":""} aria-haspopup={item.mobileDirect?undefined:"menu"} aria-expanded={item.mobileDirect?undefined:submenu===item.key}><span className="nav-label">{item.label}</span></Link>{!item.mobileDirect?<button className="nav-submenu-toggle" aria-label={`Toggle ${item.label} submenu`} aria-expanded={submenu===item.key} aria-controls={`submenu-${item.key}`} onClick={()=>setSubmenu(submenu===item.key?null:item.key)}><Icon name="down"/></button>:null}{!item.mobileDirect?<div className="nav-dropdown" id={`submenu-${item.key}`}><MegaMenu item={item} close={close}/></div>:null}</div>)}</nav>
-  {search?<form id="header-search" className="header-search" action="/products" onSubmit={close}><label className="sr-only" htmlFor="global-search">Search the product catalogue</label><input id="global-search" name="q" type="search" placeholder="Search valves by name or application" autoFocus/><button className="button" type="submit"><Icon name="search"/> Search</button></form>:null}
- </header></>;
+export function SiteHeader() {
+  const path = usePathname();
+  const [submenu, setSubmenu] = useState<{ key: string; hover: boolean } | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [search, setSearch] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [contrast, setContrast] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const mobileToggle = useRef<HTMLButtonElement>(null);
+  const searchToggle = useRef<HTMLButtonElement>(null);
+
+  function close() {
+    setMenu(false);
+    setSearch(false);
+    setSubmenu(null);
+  }
+
+  useEffect(() => {
+    const onScroll = () => setCompact(window.scrollY > 90);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("high-contrast", contrast);
+    return () => document.documentElement.classList.remove("high-contrast");
+  }, [contrast]);
+
+  useEffect(() => {
+    document.body.classList.toggle("mobile-menu-open", menu);
+    return () => document.body.classList.remove("mobile-menu-open");
+  }, [menu]);
+
+  useEffect(() => { close(); }, [path]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 901px)");
+    const closeOutside = (event: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) close();
+    };
+    desktop.addEventListener("change", close);
+    document.addEventListener("pointerdown", closeOutside);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("pointerdown", closeOutside);
+    };
+  }, []);
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape" && (menu || search || submenu)) {
+      event.preventDefault();
+      const trigger = menu ? mobileToggle.current :
+        search ? searchToggle.current :
+        headerRef.current?.querySelector<HTMLButtonElement>('[aria-controls="submenu-' + submenu?.key + '"]');
+      close();
+      trigger?.focus();
+      return;
+    }
+    if (event.key !== "Tab" || !menu) return;
+    const header = headerRef.current;
+    if (!header) return;
+    const controls = Array.from(header.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input"))
+      .filter(control => control.getClientRects().length > 0);
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first && last) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last && first) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  return <>
+    <a className="skip-link" href="#main-content">Skip to main content</a>
+    <header
+      ref={headerRef}
+      className={compact ? "site-header is-compact" : "site-header"}
+      data-overlay={Boolean(menu || search || submenu) || undefined}
+      onKeyDown={handleKeyDown}
+    >
+      <Link href="/" className="brand" aria-label={brand.name + " home"} onClick={close}>
+        <strong>{brand.shortName}</strong><span>{brand.descriptor}</span>
+      </Link>
+      <nav className="utility-nav" aria-label="Site tools">
+        <button type="button" aria-label="Toggle high contrast" aria-pressed={contrast} onClick={() => setContrast(value => !value)}><Icon name="contrast"/></button>
+        <Link href="/contact/representatives" onClick={close}>Locate a Rep</Link>
+        <Link href="/quote" onClick={close}>Request a Quote</Link>
+        <Link href="/contact" onClick={close}>Contact Us</Link>
+        <Link className="utility-contact" href="/contact" onClick={close}><Icon name="phone"/> TALK TO OUR TEAM</Link>
+      </nav>
+      <div className="header-actions">
+        <Link className="mobile-contact" href="/contact" aria-label="Contact our team" onClick={close}><Icon name="phone"/></Link>
+        <button ref={searchToggle} className="search-toggle" type="button" aria-label={search ? "Close search" : "Open search"} aria-expanded={search} aria-controls="header-search"
+          onClick={() => { setSearch(value => !value); setMenu(false); setSubmenu(null); }}>
+          <Icon name={search ? "close" : "search"}/>
+        </button>
+        <button ref={mobileToggle} className="menu-toggle" type="button" aria-label={menu ? "Close navigation" : "Open navigation"} aria-expanded={menu} aria-controls="main-navigation"
+          onClick={() => { setMenu(value => !value); setSearch(false); setSubmenu(null); }}>
+          <Icon name={menu ? "close" : "menu"}/>
+        </button>
+      </div>
+      <nav id="main-navigation" className={menu ? "primary-nav is-open" : "primary-nav"} aria-label="Main navigation">
+        {navigation.map(item => {
+          const open = submenu?.key === item.key;
+          const active = path === item.href || path.startsWith(item.href + "/");
+          return <div
+            className={["nav-item", "nav-item-" + item.key, open && "submenu-open", item.mobileDirect && "nav-item-mobile-direct"].filter(Boolean).join(" ")}
+            key={item.key}
+            onPointerEnter={event => {
+              if (!item.mobileDirect && event.pointerType === "mouse" && window.matchMedia("(min-width: 901px)").matches) {
+                setSubmenu(current => current?.key === item.key ? current : { key: item.key, hover: true });
+              }
+            }}
+            onPointerLeave={() => setSubmenu(current => current?.key === item.key && current.hover ? null : current)}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget) && window.matchMedia("(min-width: 901px)").matches) {
+                setSubmenu(current => current?.key === item.key && !current.hover ? null : current);
+              }
+            }}
+          >
+            <Link href={item.href} onClick={close} className={active ? "active" : undefined} aria-current={path === item.href ? "page" : undefined}>
+              <span className="nav-label">{item.label}</span>
+            </Link>
+            {!item.mobileDirect && <>
+              <button type="button" className="nav-submenu-toggle" aria-label={"Toggle " + item.label + " submenu"}
+                aria-expanded={open} aria-controls={"submenu-" + item.key}
+                onClick={() => setSubmenu(current => current?.key === item.key ? null : { key: item.key, hover: false })}>
+                <Icon name="down"/>
+              </button>
+              <div className="nav-dropdown" id={"submenu-" + item.key} inert={!open}>
+                <MegaMenu item={item} close={close}/>
+              </div>
+            </>}
+          </div>;
+        })}
+      </nav>
+      {search && <form id="header-search" className="header-search" action="/products" onSubmit={close}>
+        <label className="sr-only" htmlFor="global-search">Search the product catalogue</label>
+        <input id="global-search" name="q" type="search" placeholder="Search valves by name or application" autoFocus/>
+        <button className="button" type="submit"><Icon name="search"/> Search</button>
+      </form>}
+    </header>
+  </>;
 }

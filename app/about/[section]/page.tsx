@@ -8,5 +8,5 @@ const pages={
 } as const;
 type Key=keyof typeof pages;
 export function generateStaticParams(){return Object.keys(pages).map(section=>({section}));}
-export async function generateMetadata({params}:{params:Promise<{section:string}>}):Promise<Metadata>{const {section}=await params;return {title:pages[section as Key]?.eyebrow??"About",alternates:{canonical:`/about/${section}`},robots:section==="accessibility"?undefined:{index:false,follow:true}};}
-export default async function AboutSection({params}:{params:Promise<{section:string}>}){const {section}=await params;const page=pages[section as Key];if(!page)notFound();return <EditorialPage {...page} image="/media/workshop-hero.png"/>;}
+export async function generateMetadata({params}:{params:Promise<{section:string}>}):Promise<Metadata>{const {section}=await params;return {title:pages[section as Key]?.eyebrow??"About",description:pages[section as Key]?.lead,alternates:{canonical:`/about/${section}`},robots:section==="accessibility"?undefined:{index:false,follow:true}};}
+export default async function AboutSection({params}:{params:Promise<{section:string}>}){const {section}=await params;const page=pages[section as Key];if(!page)notFound();return <EditorialPage {...page} image="/media/workshop-hero.webp"/>;}
